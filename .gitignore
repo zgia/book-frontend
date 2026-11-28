@@ -1,0 +1,10 @@
+.DS_Store
+logs/*
+*.log
+.env*
+vendor/
+node_modules/
+dist/
+target/
+auto-imports.d.ts
+components.d.ts

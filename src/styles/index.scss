@@ -1,0 +1,25 @@
+/* 兼容层：这里只保留历史遗留的少量全局规则，
+   设计 token、Element Plus 覆盖与页面原语都在 styles/theme.scss。 */
+
+xxsmall {
+  font-size: 0.72em;
+  color: var(--app-ink-3);
+}
+
+.search-area {
+  min-width: 200px;
+}
+
+@media screen and (min-device-width: 640px) {
+  .search-area {
+    width: 500px;
+  }
+}
+
+.search-area .ep-input {
+  width: 100% !important;
+}
+
+.dialog-divider {
+  margin-top: 0;
+}

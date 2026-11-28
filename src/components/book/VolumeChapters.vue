@@ -1,0 +1,131 @@
+<template>
+  <div class="app-page app-page--reader">
+    <article class="reader">
+      <div class="reader__progress" aria-hidden="true">
+        <span :style="{ width: `${progress}%` }" />
+      </div>
+
+      <header class="reader__head">
+        <p class="reader__crumb">
+          <router-link :to="indexUrl">目录</router-link>
+          <span class="dot-sep" aria-hidden="true" />
+          <span>{{ currentBook.title }}</span>
+        </p>
+        <h1 class="reader__title">{{ currentVolume.title }}</h1>
+        <p class="reader__meta">
+          <span>{{ $t('ui.read_volume') }}</span>
+        </p>
+      </header>
+
+      <div class="reader__rule" aria-hidden="true" />
+
+      <div class="reader__body">{{ volContent }}</div>
+
+      <div class="reader__end" aria-hidden="true">
+        <span class="seal seal--sm">藏</span>
+      </div>
+    </article>
+  </div>
+</template>
+<script lang="ts" setup>
+  import { computed, nextTick, onMounted, ref, watch } from 'vue'
+  import { useEventListener, useWindowScroll } from '@vueuse/core'
+  import { ElMessage } from 'element-plus'
+  import { BookService } from '~/http'
+  import { intval } from '~/utils'
+  import { Book, Volume, setBookInfo } from '~/models'
+  import { useOptionsStore } from '~/stores'
+
+  const gostore = useOptionsStore()
+  gostore.headerIndex = 'volumechapter'
+
+  const route = useRoute()
+  const bookid = ref(intval(route.params.book_id))
+  const volumeid = ref(intval(route.params.volume_id))
+  const indexUrl = computed(() => `/book/${bookid.value}/index`)
+
+  const { y } = useWindowScroll()
+  const docHeight = ref(0)
+  const updateDocHeight = () => {
+    docHeight.value = document.documentElement.scrollHeight
+  }
+  const progress = computed(() => {
+    const total = docHeight.value - window.innerHeight
+    if (total <= 0) return 100
+    return Math.min(100, Math.max(0, Math.round((y.value / total) * 100)))
+  })
+
+
+  const currentBook: Book = reactive({
+    id: 0,
+    title: '',
+  })
+
+  const currentVolume: Volume = reactive({
+    id: 0,
+    title: '',
+  })
+
+  const volContent = ref('')
+
+  const getBook = (bookid: number) => {
+    BookService.getBook({ id: bookid })
+      .then((resp) => {
+        setBookInfo(currentBook, resp.data)
+      })
+      .catch((err) => {
+        ElMessage.error('VOLCONTERR: ' + (err.msg || err))
+      })
+  }
+
+  const getVolume = (bookid: number, volumeid: number) => {
+    BookService.getVolume({ book_id: bookid, id: volumeid })
+      .then((resp) => {
+        currentVolume.title = resp.data.title
+        currentVolume.id = resp.data.id
+      })
+      .catch((err) => {
+        ElMessage.error('VOLCONTERR: ' + (err.msg || err))
+      })
+  }
+
+  // ***************** 章节 ***************** //
+  const getVolumeChapters = (bookid: number, volumeid: number) => {
+    BookService.getVolumeChapters({ book_id: bookid, id: volumeid })
+      .then((resp) => {
+        volContent.value = resp.data.content
+      })
+      .catch((err) => {
+        const msg = err.msg || err
+        ElMessage.error('VOLCONTERR: ' + msg)
+      })
+  }
+
+  getBook(bookid.value)
+  getVolume(bookid.value, volumeid.value)
+  getVolumeChapters(bookid.value, volumeid.value)
+
+  watch(
+    () => volContent.value,
+    () => nextTick(updateDocHeight),
+  )
+  useEventListener(window, 'resize', updateDocHeight)
+  onMounted(() => nextTick(updateDocHeight))
+
+  // 同一组件内切换书/卷时（路由参数变化）重新加载
+  watch(
+    () => `${route.params.book_id}/${route.params.volume_id}`,
+    () => {
+      bookid.value = intval(route.params.book_id)
+      volumeid.value = intval(route.params.volume_id)
+
+      volContent.value = ''
+      currentVolume.id = 0
+      currentVolume.title = ''
+
+      getBook(bookid.value)
+      getVolume(bookid.value, volumeid.value)
+      getVolumeChapters(bookid.value, volumeid.value)
+    },
+  )
+</script>
