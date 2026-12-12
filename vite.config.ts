@@ -62,9 +62,12 @@ const coversPlugin = (coversDir: string) => ({
         }
       }
 
-      const pubPath = path.resolve(__dirname, 'public', decoded);
+      // 注意：decoded 以 / 开头，直接传给 path.resolve 会被当成绝对路径而丢弃 public 前缀，
+      // 必须先去掉前导斜杠再解析。
+      const publicDir = path.resolve(__dirname, 'public');
+      const pubPath = path.resolve(publicDir, decoded.replace(/^\/+/, ''));
       if (
-        pubPath.startsWith(path.resolve(__dirname, 'public') + path.sep) &&
+        pubPath.startsWith(publicDir + path.sep) &&
         fs.existsSync(pubPath) &&
         fs.statSync(pubPath).isFile()
       ) {
@@ -85,10 +88,9 @@ export default defineConfig(({ mode }) => {
 
   // 开发期可选的额外图片目录：把 /images/** 映射到该目录（目录下应有 covers/...）。
   // 例如 VITE_COVERS_DIR=/Volumes/backup/library/public/images
-  const coversDir =
-    env.VITE_COVERS_DIR || process.env.VITE_COVERS_DIR || ''
-      ? path.resolve(env.VITE_COVERS_DIR || (process.env.VITE_COVERS_DIR as string))
-      : '';
+  // 优先取 .env 中的配置，其次取命令行显式传入的环境变量。
+  const rawCoversDir = env.VITE_COVERS_DIR || process.env.VITE_COVERS_DIR || '';
+  const coversDir = rawCoversDir ? path.resolve(rawCoversDir) : '';
 
   return {
     base: env.VITE_PUBLIC_PATH,
@@ -97,7 +99,6 @@ export default defineConfig(({ mode }) => {
         '~/': `${pathSrc}/`,
       },
     },
-    assetsInclude: ['**/*.cnf'],
     css: {
       preprocessorOptions: {
         scss: {
@@ -105,35 +106,15 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    build: {
-      // 按需打包
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            // 一家人就要整整齐齐
-            if (
-              id.includes('/node_modules/vue/') ||
-              id.includes('/node_modules/vue-router/') ||
-              id.includes('/node_modules/pinia/')
-            ) {
-              //return 'vue'
-            } else if (id.includes('/node_modules/vue-i18n/')) {
-              //return 'vue-i18n'
-            } else if (
-              id.includes('/node_modules/element-plus/') ||
-              id.includes('/node_modules/@element-plus/')
-            ) {
-              return 'element-plus';
-            }
-          },
-        },
-      },
-    },
+    // 不手动分包：组件库由 unplugin-element-plus 按需引入，
+    // 交给 Rollup 自动切分，避免把整个 Element Plus 提前塞进首屏。
     plugins: [
       coversPlugin(coversDir),
       Icons({
         compiler: 'vue3',
-        autoInstall: true,
+        // 所需图标集合已在 devDependencies 中安装，禁用联网自动安装，
+        // 避免 CI/离线环境构建时意外尝试下载依赖。
+        autoInstall: false,
         // 自定义图标
         // addbook：更改了iconoir的图标，把书本中的÷改成了+
         // exit：是@element-plus/icons-vue/SwitchButton
