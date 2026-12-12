@@ -1,0 +1,16 @@
+/dist/*
+.local
+.output.js
+/node_modules/**
+
+**/*.svg
+**/*.sh
+
+# 生成的类型声明、第三方资源及压缩的地图数据
+/components.d.ts
+/src/types/auto-import.d.ts
+/public/tinymce/
+/src/assets/js/china.json
+
+# element-plus 主题入口（@forward 配置式 sass 入口），不参与格式化
+/src/styles/element/

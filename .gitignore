@@ -1,0 +1,18 @@
+.DS_Store
+logs/*
+*.log
+.vscode
+
+# 环境变量：只忽略含本地/敏感内容的文件。
+# 仓库里的 .env、.env.development、.env.production 只含构建所需的公开配置。
+.env*
+!.env
+!.env.development
+!.env.production
+
+vendor/
+node_modules/
+dist/
+target/
+auto-imports.d.ts
+components.d.ts

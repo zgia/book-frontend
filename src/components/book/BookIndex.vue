@@ -1,0 +1,982 @@
+<template>
+  <div class="app-page">
+    <section class="book-hero" :aria-busy="bookLoading">
+      <BookCover
+        :key="currentBook.id"
+        :title="currentBook.title"
+        :author="currentBook.author"
+        :category="category"
+        :cover="currentBook.cover"
+        :alias="currentBook.alias"
+      />
+
+      <div class="book-hero__body">
+        <p class="book-hero__eyebrow">
+          {{ category || $t('ui.uncategorized') }}
+          <template v-if="currentBook.alias">
+            <span class="dot-sep" aria-hidden="true" />
+            {{ currentBook.alias }}
+          </template>
+        </p>
+
+        <h1 class="book-hero__title">{{ currentBook.title }}</h1>
+
+        <p class="book-hero__author">
+          <template v-if="splitAuthors(currentBook.author).length">
+            <template v-for="(name, i) in splitAuthors(currentBook.author)" :key="`${name}-${i}`">
+              <span v-if="i" class="author-sep" aria-hidden="true">×</span>
+              <router-link :to="authorUrl(name)" class="book-hero__author-link">{{
+                name
+              }}</router-link>
+            </template>
+          </template>
+          <span v-else>{{ $t('book.unkown_author') }}</span>
+          <span v-if="currentBook.author_former_name" class="book-hero__former"
+            >曾用名 {{ currentBook.author_former_name }}</span
+          >
+        </p>
+
+        <div class="book-hero__stats">
+          <span class="book-hero__rate">
+            <RateStars :value="currentBook.rate || 0" size="lg" tone="accent" />
+            <span class="book-hero__rate-num u-num">{{
+              currentBook.rate ? `${currentBook.rate} / 5` : '未评分'
+            }}</span>
+          </span>
+          <span v-if="currentBook.word_count" class="book-hero__stat u-num">{{
+            $t('ui.words_count', { words: wc2Wan(currentBook.word_count) })
+          }}</span>
+          <span class="book-hero__stat u-num">{{
+            $t('ui.chapters_count', { total: chapterTotal })
+          }}</span>
+          <span class="book-hero__stat">
+            {{ currentBook.is_finished ? $t('book.finished_book') : $t('ui.ongoing') }}
+          </span>
+        </div>
+
+        <p v-if="!currentBook.is_finished && latestParts.chapter" class="book-hero__latest">
+          <span class="book-hero__latest-label">{{ $t('chapter.beupto') }}</span>
+          <span class="book-hero__latest-chapter u-num">{{ latestParts.chapter }}</span>
+          <template v-if="latestParts.title">
+            <span class="book-hero__latest-sep" aria-hidden="true">·</span>
+            <span class="book-hero__latest-title">{{ latestParts.title }}</span>
+          </template>
+        </p>
+
+        <div v-if="currentBook.summary" class="book-hero__summary">
+          <p class="book-hero__summary-text">{{ currentBook.summary }}</p>
+          <p v-if="currentBook.source" class="book-hero__source">
+            {{ $t('book.book_source', { source: currentBook.source }) }}
+          </p>
+        </div>
+
+        <div class="book-hero__actions">
+          <el-button
+            v-if="ustore.canEdit"
+            type="primary"
+            icon="IconoirAddPage"
+            :disabled="noVolume"
+            @click="handleEdit()"
+            >{{ $t('common.btn_new_chapter') }}</el-button
+          >
+          <el-button v-if="ustore.canEdit" icon="IconoirEdit" @click="handleEditBook()">{{
+            $t('book.btn_edit_book')
+          }}</el-button>
+          <el-button v-if="ustore.canEdit" icon="IconoirMultiplePages" @click="handleVolume()">{{
+            $t('volume.volume_management')
+          }}</el-button>
+          <span v-if="ustore.canEdit" class="book-hero__divider" aria-hidden="true" />
+          <el-dropdown
+            v-if="ustore.canDownload || ustore.canEdit"
+            trigger="click"
+            placement="bottom-end"
+            @command="handleMoreCommand"
+          >
+            <el-button
+              class="book-hero__icon-btn"
+              :class="{ 'is-on': editMode }"
+              :title="$t('ui.more_actions')"
+              :aria-label="$t('ui.more_actions')"
+            >
+              <el-icon><IconoirMore /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-if="ustore.canDownload"
+                  :icon="IconoirDownloadCircle"
+                  command="download"
+                  :disabled="downloading"
+                >
+                  {{ downloading ? $t('ui.downloading') : $t('ui.download_book') }}
+                </el-dropdown-item>
+                <el-dropdown-item
+                  v-if="ustore.canEdit"
+                  :icon="IconListCheck"
+                  command="manage"
+                  :divided="ustore.canDownload"
+                >
+                  {{ editMode ? $t('ui.finish_managing') : $t('ui.manage_chapters') }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+      </div>
+
+      <div v-if="bookLoading" class="book-hero__loading" aria-hidden="true">
+        <div class="book-hero__loading-cover" />
+        <div class="book-hero__loading-body">
+          <span class="book-hero__sk book-hero__sk--eyebrow" />
+          <span class="book-hero__sk book-hero__sk--title" />
+          <span class="book-hero__sk book-hero__sk--author" />
+          <span class="book-hero__sk book-hero__sk--stats" />
+          <span class="book-hero__sk book-hero__sk--summary" />
+          <span class="book-hero__sk book-hero__sk--summary is-short" />
+        </div>
+      </div>
+    </section>
+
+    <section class="toc" :class="{ 'is-loading': bookLoading }">
+      <header class="section-head">
+        <h2 class="section-title">{{ $t('common.bookindex') }}</h2>
+        <p class="section-meta">
+          {{ $t('chapter.total', { total: chapterTotal }) }}
+          <span class="dot-sep" aria-hidden="true" />
+          {{
+            currentBook.is_finished
+              ? $t('book.finished_book')
+              : $t('chapter.beupto') + ' ' + (latestParts.chapter || '—')
+          }}
+        </p>
+      </header>
+
+      <article v-for="(volume, vidx) in volumeData" :key="volume.id || vidx" class="volume">
+        <header class="volume__head">
+          <div class="volume__title-row">
+            <button
+              type="button"
+              class="volume__read"
+              :title="$t('chapter.read_volume_chapters')"
+              @click="handleReadVol(volume)"
+            >
+              <IconoirMultiplePages />
+              <span>{{ volumeTitle(volume) }}</span>
+            </button>
+            <span class="volume__count u-num"> {{ chapterData[volume.id]?.length || 0 }} 章 </span>
+            <img
+              v-if="volume.cover"
+              class="volume__cover"
+              :src="volume.cover"
+              :alt="`${volumeTitle(volume)} 封面`"
+              loading="lazy"
+              @error="onVolumeCoverError(volume)"
+            />
+          </div>
+          <p v-if="volume.summary" class="volume__summary">
+            {{ volume.summary }}
+          </p>
+        </header>
+
+        <div v-if="chapterData[volume.id]?.length" class="chapter-grid">
+          <div
+            v-for="(chapter, index) in chapterData[volume.id] || []"
+            :key="chapter.id || index"
+            class="chapter-item"
+          >
+            <button
+              class="chapter-link"
+              type="button"
+              :title="chapter.title"
+              @click="handleRead(chapter.id)"
+            >
+              {{ subTitle(chapter.title) }}
+            </button>
+            <span v-if="editMode" class="chapter-tools">
+              <button
+                v-if="ustore.canEdit"
+                type="button"
+                class="icon-btn"
+                aria-label="编辑章节"
+                @click="handleEdit(chapter.id)"
+              >
+                <IconoirPageEdit />
+              </button>
+              <button
+                v-if="ustore.canDelete"
+                type="button"
+                class="icon-btn"
+                aria-label="删除章节"
+                @click="handleDelete(index, chapter, volume.id)"
+              >
+                <IconoirTrash />
+              </button>
+            </span>
+          </div>
+        </div>
+        <p v-else class="chapter-empty">{{ $t('ui.volume_empty') }}</p>
+      </article>
+
+      <EmptyState
+        v-if="!volumeData.length"
+        :title="$t('ui.toc_empty_title')"
+        :desc="$t('ui.toc_empty_desc')"
+      >
+        <el-button @click="handleVolume">{{ $t('ui.go_volume') }}</el-button>
+      </EmptyState>
+    </section>
+
+    <el-backtop />
+
+    <editBookDialog
+      v-if="editBookVisible"
+      :book="currentBook"
+      :dgwidth="dgWidth"
+      @hide="editBookVisible = false"
+      @update="afterBookUpdated"
+      @close-loading="closeLoading"
+    />
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue';
+  import { ElMessage, ElMessageBox } from 'element-plus';
+  import { BookService } from '~/http';
+  import { Book, Chapter, Volume, setBookInfo, wc2Wan } from '~/models';
+  import { dialogWidth, intval, splitAuthors } from '~/utils';
+  import { useOptionsStore, useUserStore } from '~/stores';
+  import { _t } from '~/locales';
+  import BookCover from '~/components/ui/BookCover.vue';
+  import RateStars from '~/components/ui/RateStars.vue';
+  import EmptyState from '~/components/ui/EmptyState.vue';
+  import IconoirDownloadCircle from '~icons/tabler/download';
+  import IconListCheck from '~icons/tabler/list-check';
+
+  const gostore = useOptionsStore();
+  const ustore = useUserStore();
+  gostore.headerIndex = 'book';
+
+  const router = useRouter();
+  const route = useRoute();
+  const bookid = ref(0);
+
+  // 加载动画
+  const fsLoading = ref(false);
+  const openLoading = () => {
+    fsLoading.value = true;
+  };
+  const closeLoading = () => {
+    fsLoading.value = false;
+  };
+
+  const editMode = ref(false);
+  const toggleEditMode = () => {
+    editMode.value = !editMode.value;
+  };
+
+  const handleMoreCommand = (command: string | number | object) => {
+    if (command === 'download') {
+      handleDownload();
+    } else if (command === 'manage') {
+      toggleEditMode();
+    }
+  };
+
+  // 调整页面宽度
+  const screenWidth = computed(() => gostore.clientWidth);
+
+  // 当前操作的
+  const currentBook: Book = reactive({
+    id: 0,
+    category_id: '',
+    title: '',
+    author: '',
+    author_former_name: '',
+    summary: '',
+    source: '',
+    cover: '',
+  });
+
+  const category = computed(() =>
+    currentBook.category_id ? gostore.categoryMap[currentBook.category_id] : '',
+  );
+
+  // 多作者（“紫狂×弄玉”）点单个名字时，用作者名去图书列表筛选
+  const authorUrl = (name: string) => {
+    return '/?sm=author&q=' + encodeURIComponent(name);
+  };
+
+  // 缩短字数过长的标题
+  const subTitle = (title: string, len = 24) => {
+    if (screenWidth.value <= 992) {
+      len = 18;
+    }
+
+    return title.length > len ? title.substring(0, len) + '…' : title;
+  };
+
+  const volumeTitle = (volume: Volume) =>
+    volume.title === currentBook.title ? _t('chapter.default_volume') : volume.title;
+
+  const onVolumeCoverError = (volume: Volume) => {
+    volume.cover = '';
+  };
+
+  // ***************** 编辑图书 ***************** //
+  const editBookDialog = defineAsyncComponent(() => import('./EditBookDialog.vue'));
+  const editBookVisible = ref(false);
+  const dgWidth = computed(() => dialogWidth(gostore.clientWidth));
+
+  // 更新图书信息
+  const afterBookUpdated = (book: Book) => {
+    setBookInfo(currentBook, book);
+  };
+
+  // 编辑图书
+  const handleEditBook = () => {
+    openLoading();
+    editBookVisible.value = true;
+  };
+
+  // ***************** 下载图书 ***************** //
+  const downloading = ref(false);
+  const handleDownload = () => {
+    ElMessageBox.confirm(
+      _t('chapter.confirm_download_chapter', { title: currentBook.title }),
+      currentBook.title,
+      {
+        buttonSize: 'small',
+        showClose: false,
+        confirmButtonText: _t('common.btn_download'),
+        cancelButtonText: _t('common.btn_cancel'),
+        type: 'info',
+      },
+    )
+      .then(async () => {
+        downloading.value = true;
+
+        ElMessage.info(_t('book.start_downloading'));
+
+        const filename = currentBook.title + '.zip';
+
+        try {
+          await BookService.download({ id: bookid.value }, filename);
+
+          ElMessage.success(_t('book.book_downloaded_ok', { title: filename }));
+        } catch (err: any) {
+          ElMessage.error(_t('book.book_downloaded_error', { err: err.msg || err }));
+        } finally {
+          downloading.value = false;
+        }
+      })
+      .catch(() => {
+        // 放弃下载
+      });
+  };
+
+  // ***************** 删除章节 ***************** //
+  const handleDelete = (index: number, row: Chapter, volumeid: number) => {
+    ElMessageBox.confirm(
+      _t('chapter.confirm_delete_chapter', { title: row.title }),
+      currentBook.title,
+      {
+        buttonSize: 'small',
+        showClose: false,
+        confirmButtonText: _t('common.btn_delete'),
+        confirmButtonClass: 'ep-button--danger',
+        cancelButtonText: _t('common.btn_cancel'),
+        type: 'warning',
+      },
+    )
+      .then(() => {
+        BookService.deleteChapter({ book_id: bookid.value, id: row.id })
+          .then(() => {
+            chapterData[volumeid].splice(index, 1);
+            ElMessage.success(_t('chapter.chapter_deleted_ok'));
+          })
+          .catch((err) => {
+            ElMessage.error('CHAPERR: ' + _t('common.deleted_error', { err: err.msg }));
+          });
+      })
+      .catch(() => {
+        // 不删除
+      });
+  };
+
+  // 编辑章节
+  const handleEdit = (chapterid = 0) => {
+    router.push({
+      name: 'editchapter',
+      params: { book_id: bookid.value, chapter_id: chapterid },
+    });
+  };
+
+  // 阅读某章节
+  const handleRead = (chapterid: number) => {
+    router.push({
+      name: 'bookchapters',
+      params: { book_id: bookid.value, chapter_id: chapterid },
+    });
+  };
+
+  // 读当前卷
+  const handleReadVol = (vol: Volume) => {
+    router.push({
+      name: 'volumechapters',
+      params: { book_id: currentBook.id, volume_id: vol.id },
+    });
+  };
+
+  // 卷管理
+  const handleVolume = () => {
+    router.push({ name: 'bookvolumes', params: { book_id: bookid.value } });
+  };
+
+  // ***************** 章节 ***************** //
+  const chapterData = reactive<Record<string, Chapter[]>>({});
+  const volumeData: Volume[] = reactive([]);
+
+  const chapterTotal = computed(() =>
+    Object.values(chapterData).reduce((sum, list) => sum + (list?.length || 0), 0),
+  );
+
+  // 把 “第50章 乱战（3）” 拆成章节号与标题，避免整串挤在一起
+  const latestParts = computed(() => {
+    const raw = (currentBook.latest || '').replace(/\u3000/g, ' ').trim();
+
+    if (!raw) {
+      return { chapter: '', title: '' };
+    }
+
+    const idx = raw.search(/[章回]/);
+    if (idx === -1) {
+      return { chapter: raw, title: '' };
+    }
+
+    return {
+      chapter: raw.slice(0, idx + 1).trim(),
+      title: raw
+        .slice(idx + 1)
+        .replace(/^[\s:：·、,，.。]+/, '')
+        .trim(),
+    };
+  });
+
+  // 没有卷，需要添加一个卷，才能添加新的章节
+  const noVolume = ref(false);
+
+  // 切换图书时先用骨架盖住旧封面，避免上一本的封面闪一下
+  const bookLoading = ref(true);
+
+  // 同一本书的重复请求（onMounted + onActivated）只发一次；
+  // 切换图书时用递增序号丢弃过期响应。
+  const requestingBookId = ref(0);
+  let chaptersSeq = 0;
+
+  const getChapters = (id: number) => {
+    if (requestingBookId.value === id) {
+      return;
+    }
+
+    const seq = ++chaptersSeq;
+    requestingBookId.value = id;
+    bookid.value = id;
+    bookLoading.value = true;
+
+    // 先撤掉上一本的封面；骨架会盖住整个 hero，避免旧图残留一帧
+    if (currentBook.id && currentBook.id !== id) {
+      currentBook.cover = '';
+    }
+
+    BookService.getChapters({ book_id: id })
+      .then((resp) => {
+        if (seq !== chaptersSeq) {
+          return;
+        }
+
+        setBookInfo(currentBook, resp.data.book);
+        noVolume.value = false;
+
+        // 先清空旧数据，避免切到无卷的书时残留上一本的目录
+        volumeData.length = 0;
+        Object.keys(chapterData).forEach((key) => delete chapterData[key]);
+
+        if (resp.data.volumes.length === 1 && resp.data.volumes[0].id === 0) {
+          noVolume.value = true;
+
+          ElMessage.error('CHAPERR：' + _t('chapter.add_volume_first'));
+
+          return;
+        }
+
+        volumeData.push(...resp.data.volumes);
+
+        for (const i in resp.data.items) {
+          if (resp.data.items[i]) {
+            chapterData[i] = resp.data.items[i];
+          }
+        }
+      })
+      .catch((err) => {
+        if (seq !== chaptersSeq) {
+          return;
+        }
+
+        ElMessage.error('CHAPERR: ' + (err.msg || err));
+      })
+      .finally(() => {
+        if (seq === chaptersSeq) {
+          requestingBookId.value = 0;
+          bookLoading.value = false;
+        }
+      });
+  };
+
+  // 记录滚动位置
+  const scrollTop = ref(0);
+  const recordScroll = () => {
+    scrollTop.value = window.scrollY || document.documentElement.scrollTop;
+  };
+
+  // 恢复滚动
+  const restoreScroll = () => {
+    if (route.meta.keepScroll) {
+      window.scrollTo({ top: scrollTop.value });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
+  };
+
+  onActivated(() => {
+    // keep-alive 组件首次挂载时也会触发 activated，
+    // 因此这里不再重复 onMounted 中的请求。
+    if (!route.meta.keepAlive) {
+      getChapters(intval(route.params.book_id as string));
+    }
+    restoreScroll();
+  });
+
+  onDeactivated(() => {
+    recordScroll();
+  });
+
+  watch(
+    () => route.params.book_id,
+    (newBookId, oldBookId) => {
+      if (newBookId && newBookId !== oldBookId && !route.meta.keepAlive) {
+        getChapters(intval(newBookId as string));
+      }
+    },
+  );
+</script>
+
+<script lang="ts">
+  export default {
+    name: 'BookDirectory',
+  };
+</script>
+
+<style scoped>
+  .book-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 44px;
+    align-items: start;
+    padding: 12px 0 40px;
+  }
+
+  .book-hero__body {
+    min-width: 0;
+  }
+
+  .book-hero__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 44px;
+    padding: 12px 0 40px;
+    background: var(--app-page);
+  }
+
+  .book-hero__loading-cover {
+    width: 100%;
+    max-width: 232px;
+    aspect-ratio: 3 / 4;
+    background: var(--app-raised);
+    border-radius: 4px 10px 10px 4px;
+  }
+
+  .book-hero__loading-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 10px;
+  }
+
+  .book-hero__sk {
+    display: block;
+    width: 100%;
+    height: 12px;
+    background: var(--app-raised);
+    border-radius: 4px;
+  }
+
+  .book-hero__sk--eyebrow {
+    width: 88px;
+    height: 11px;
+  }
+
+  .book-hero__sk--title {
+    width: 58%;
+    height: 34px;
+    margin-top: 8px;
+  }
+
+  .book-hero__sk--author {
+    width: 120px;
+    height: 14px;
+  }
+
+  .book-hero__sk--stats {
+    width: 66%;
+    height: 14px;
+    margin-top: 4px;
+  }
+
+  .book-hero__sk--summary {
+    max-width: 560px;
+    margin-top: 10px;
+  }
+
+  .book-hero__sk--summary.is-short {
+    width: 72%;
+    margin-top: 0;
+  }
+
+  .book-hero__eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--app-ink-3);
+    letter-spacing: 0.04em;
+  }
+
+  .book-hero__title {
+    margin: 0;
+    font-family: var(--app-font-serif);
+    font-size: 36px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--app-ink);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .book-hero__author {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--app-ink-2);
+  }
+
+  .book-hero__author-link {
+    color: inherit;
+    transition: color 0.15s var(--app-ease);
+  }
+
+  .book-hero__author-link:hover {
+    color: var(--app-accent-ink);
+  }
+
+  .book-hero__former {
+    margin-left: 10px;
+    font-size: 12px;
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    margin-top: 18px;
+    font-size: 12.5px;
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__rate {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .book-hero__rate-num {
+    font-size: 11.5px;
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__latest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--app-ink-2);
+  }
+
+  .book-hero__latest-label {
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__latest-chapter {
+    color: var(--app-ink-2);
+  }
+
+  .book-hero__latest-sep {
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__latest-title {
+    max-width: 62ch;
+    color: var(--app-ink-3);
+  }
+
+  .book-hero__summary {
+    max-width: 62ch;
+    margin-top: 20px;
+  }
+
+  .book-hero__summary-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.85;
+    color: var(--app-ink-2);
+    white-space: pre-wrap;
+  }
+
+  .book-hero__source {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--app-ink-3);
+    word-break: break-all;
+  }
+
+  .book-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 24px;
+  }
+
+  .book-hero__divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: var(--app-line-2);
+  }
+
+  .book-hero__icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  .book-hero__icon-btn.is-on {
+    color: var(--app-accent-ink);
+    background: var(--app-accent-soft);
+    border-color: var(--app-accent-line);
+  }
+
+  .toc.is-loading {
+    visibility: hidden;
+  }
+
+  .volume {
+    padding: 18px 0 26px;
+    border-top: 1px solid var(--app-line);
+  }
+
+  .volume__head {
+    margin-bottom: 8px;
+  }
+
+  .volume__title-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 30px;
+  }
+
+  .volume__read {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    padding: 4px 0;
+    font-family: var(--app-font-serif);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--app-ink);
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    transition: color 0.15s var(--app-ease);
+  }
+
+  .volume__read svg {
+    width: 16px;
+    height: 16px;
+    color: var(--app-ink-3);
+  }
+
+  .volume__read:hover {
+    color: var(--app-accent-ink);
+  }
+
+  .volume__count {
+    font-size: 11.5px;
+    color: var(--app-ink-3);
+  }
+
+  .volume__cover {
+    width: 28px;
+    height: 38px;
+    margin-left: auto;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  .volume__summary {
+    max-width: 78ch;
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--app-ink-3);
+    white-space: pre-wrap;
+  }
+
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+    gap: 2px 12px;
+    margin-top: 6px;
+  }
+
+  .chapter-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border-radius: 7px;
+    transition: background-color 0.12s var(--app-ease);
+  }
+
+  .chapter-item:hover {
+    background: var(--app-raised);
+  }
+
+  .chapter-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--app-font-ui);
+    font-size: 13px;
+    color: var(--app-ink-2);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    transition: color 0.12s var(--app-ease);
+  }
+
+  .chapter-item:hover .chapter-link {
+    color: var(--app-ink);
+  }
+
+  .chapter-tools {
+    display: inline-flex;
+    gap: 0;
+    padding-right: 4px;
+  }
+
+  .chapter-tools .icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .chapter-tools .icon-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .chapter-empty {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--app-ink-3);
+  }
+
+  @media (width <= 900px) {
+    .book-hero {
+      grid-template-columns: 156px minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 4px;
+    }
+
+    .book-hero__title {
+      font-size: 27px;
+    }
+
+    .book-hero__loading {
+      grid-template-columns: 156px minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 4px;
+    }
+
+    .book-hero__loading-cover {
+      max-width: 156px;
+    }
+
+    .book-hero__actions {
+      margin-top: 18px;
+    }
+  }
+
+  @media (width <= 640px) {
+    .book-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding-bottom: 28px;
+    }
+
+    .book-cover {
+      max-width: 132px;
+    }
+
+    .book-hero__loading {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding-bottom: 28px;
+    }
+
+    .book-hero__loading-cover {
+      max-width: 132px;
+    }
+
+    .book-hero__title {
+      font-size: 25px;
+    }
+
+    .chapter-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
