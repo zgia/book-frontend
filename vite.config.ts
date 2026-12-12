@@ -115,16 +115,6 @@ export default defineConfig(({ mode }) => {
         // 所需图标集合已在 devDependencies 中安装，禁用联网自动安装，
         // 避免 CI/离线环境构建时意外尝试下载依赖。
         autoInstall: false,
-        // 自定义图标
-        // addbook：更改了iconoir的图标，把书本中的÷改成了+
-        // exit：是@element-plus/icons-vue/SwitchButton
-        customCollections: {
-          custom: {
-            addbook:
-              '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a.6.6 0 0 1 .6.6v13.114M6 17h14M6 21h14"/><path stroke-linejoin="round" d="M6 21a2 2 0 1 1 0-4"/><path d="M 9 10 h6"/><path stroke-linejoin="round" d="M 12 13 V7"/></g></svg>',
-            exit: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M352 159.872V230.4a352 352 0 1 0 320 0v-70.528A416.128 416.128 0 0 1 512 960a416 416 0 0 1-160-800.128z"></path><path fill="currentColor" d="M512 64q32 0 32 32v320q0 32-32 32t-32-32V96q0-32 32-32"></path></svg>',
-          },
-        },
       }),
       vue({
         template: {
@@ -151,7 +141,6 @@ export default defineConfig(({ mode }) => {
             // 自动加载图标：通过 i-collection-icon 方式直接加载到 <el-icon> 组件
             // 如果是动态加载：比如显示dropdown中，需要使用import...的方式
             enabledCollections: ['tabler'],
-            customCollections: ['custom'],
           }),
         ],
         dts: 'src/components.d.ts',
