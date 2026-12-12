@@ -28,6 +28,6 @@ declare module '*.vue' {
   export default component;
 }
 
+// sprintf-js、md5 不随包提供类型声明
 declare module 'sprintf-js';
 declare module 'md5';
-declare module 'ua-parser-js';
