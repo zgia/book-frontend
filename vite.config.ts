@@ -13,7 +13,7 @@ import Unocss from 'unocss/vite';
 import {
   presetAttributify,
   presetIcons,
-  presetUno,
+  presetWind3,
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss';
@@ -82,8 +82,7 @@ const coversPlugin = (coversDir: string) => ({
 
 // https://cn.vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  // 根据当前工作目录中的 `mode` 加载 .env 文件
-  // 设置第三个参数为 '' 来加载所有环境变量，而不管是否有 `VITE_` 前缀。
+  // 按当前 mode 加载 .env 系列文件（只暴露带 VITE_ 前缀的变量）
   const env = loadEnv(mode, process.cwd());
 
   // 开发期可选的额外图片目录：把 /images/** 映射到该目录（目录下应有 covers/...）。
@@ -157,10 +156,9 @@ export default defineConfig(({ mode }) => {
         dts: 'src/auto-imports.d.ts',
       }),
       // https://github.com/antfu/unocss
-      // see unocss.config.ts for config
       Unocss({
         presets: [
-          presetUno(),
+          presetWind3(),
           presetAttributify(),
           presetIcons({
             scale: 1.2,
