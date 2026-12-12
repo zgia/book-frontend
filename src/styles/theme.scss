@@ -998,7 +998,7 @@ svg[viewBox='0 0 24 24'] [stroke-width] {
   gap: 10px;
 }
 
-.comment-form__input .el-textarea__inner {
+.comment-form__input .ep-textarea__inner {
   font-family: var(--app-font-serif);
   font-size: 13.5px;
   line-height: 1.8;
@@ -1020,7 +1020,7 @@ svg[viewBox='0 0 24 24'] [stroke-width] {
 }
 
 /* 评论抽屉 */
-.comment-drawer .el-drawer__body {
+.comment-drawer .ep-drawer__body {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1356,6 +1356,14 @@ svg[viewBox='0 0 24 24'] [stroke-width] {
     0 0 0 3px var(--app-accent-soft);
 }
 
+/* Element Plus 2.14 起 clearable 输入框会常驻一个 visibility:hidden 的清除图标，
+   没有内容时也占住右侧约 22px，输入区被无端压缩。
+   让隐藏态的清除图标不占位，有值时组件会把它切回 visible，显示不受影响。 */
+
+.ep-input__clear[style*='visibility: hidden'] {
+  display: none;
+}
+
 /* 表单 */
 .ep-form-item__label {
   font-size: 13px;
@@ -1514,18 +1522,29 @@ html.dark .ep-loading-mask {
   color: var(--app-ink-2);
 }
 
+/* Element Plus 2.14 起 .btn-prev/.btn-next 也套用 pagination-button mixin，
+   选择器特异性与这里同为 (0,2,0)，且组件样式后加载会盖掉圆角与配色，
+   所以翻页按钮用 (0,3,0) 的选择器压过它。 */
+
 .ep-pagination .ep-pager li,
-.ep-pagination .btn-prev,
-.ep-pagination .btn-next {
+.ep-pagination.ep-pagination > .btn-prev,
+.ep-pagination.ep-pagination > .btn-next {
   font-weight: 400;
   color: var(--app-ink-2);
   background: transparent;
   border-radius: 7px;
 }
 
+.ep-pagination.ep-pagination > .btn-prev:disabled,
+.ep-pagination.ep-pagination > .btn-next:disabled {
+  color: var(--app-ink-3);
+  cursor: not-allowed;
+  background: transparent;
+}
+
 .ep-pagination .ep-pager li:hover,
-.ep-pagination .btn-prev:hover,
-.ep-pagination .btn-next:hover {
+.ep-pagination.ep-pagination > .btn-prev:not(:disabled):hover,
+.ep-pagination.ep-pagination > .btn-next:not(:disabled):hover {
   color: var(--app-ink);
   background: var(--app-raised);
 }

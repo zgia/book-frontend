@@ -329,6 +329,9 @@
   }
 
   .search-form__row :deep(.ep-input-group__append .ep-button) {
+    /* Element Plus 2.14 给 input-group 内的按钮加了 flex: 1，
+       会把追加盒撑宽、挤掉输入框宽度，这里固定为内容宽度。 */
+    flex: 0 0 auto;
     height: 100%;
     padding: 0 18px;
     color: var(--app-on-ink);
