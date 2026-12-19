@@ -81,7 +81,7 @@ export interface Author {
   id: number;
   name: string;
   former_name?: string;
-  books?: [];
+  books?: Pick<Book, 'id' | 'title'>[] | null;
 }
 
 // 章节/段落评论。paragraph 为 0 表示针对整章，大于 0 表示按回车换行切分后的第 N 段（从 1 开始）。

@@ -102,7 +102,7 @@
   </div>
 </template>
 <script lang="ts" setup>
-  import { ElMessage, ElMessageBox } from 'element-plus';
+  import { ElMessage, ElMessageBox, ElTableColumn as TableColumn } from 'element-plus';
   import { BookService } from '~/http';
   import { Book, Volume, setBookInfo } from '~/models';
   import type { PreviewItem } from '~/models';
@@ -112,6 +112,7 @@
   import EmptyState from '~/components/ui/EmptyState.vue';
   import CoverPreview from '~/components/ui/CoverPreview.vue';
 
+  const ElTableColumn = TableColumn<Volume>;
   const gostore = useOptionsStore();
   const ustore = useUserStore();
   gostore.headerIndex = 'bookvolumes';
@@ -188,7 +189,7 @@
   // ***************** 编辑 ***************** //
 
   // ***************** 删除 ***************** //
-  const handleDelete = (index: number, row) => {
+  const handleDelete = (index: number, row: Volume) => {
     ElMessageBox.confirm(
       _t('volume.confirm_delete_volume', { title: row.title }),
       currentBook.title,

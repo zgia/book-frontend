@@ -125,7 +125,7 @@
 </template>
 <script lang="ts" setup>
   import { onMounted } from 'vue';
-  import { ElMessage, ElMessageBox } from 'element-plus';
+  import { ElMessage, ElMessageBox, ElTableColumn as TableColumn } from 'element-plus';
   import { AuthorService } from '~/http';
   import { Author } from '~/models';
   import { intval, dialogWidth, defaultDialogWidth } from '~/utils';
@@ -133,6 +133,7 @@
   import { _t } from '~/locales';
   import EmptyState from '~/components/ui/EmptyState.vue';
 
+  const ElTableColumn = TableColumn<Author>;
   const gostore = useOptionsStore();
   const ustore = useUserStore();
 
@@ -185,7 +186,7 @@
   );
 
   // ***************** 图书信息 ***************** //
-  const bookUrl = (bookId) => {
+  const bookUrl = (bookId: number) => {
     return `/book/${bookId}/index`;
   };
 

@@ -155,7 +155,7 @@
 </template>
 <script lang="ts" setup>
   import { onMounted } from 'vue';
-  import { ElMessage, ElMessageBox } from 'element-plus';
+  import { ElMessage, ElMessageBox, ElTableColumn as TableColumn } from 'element-plus';
   import { UserAdminService } from '~/http';
   import { UserRecord } from '~/models';
   import { intval, dialogWidth, defaultDialogWidth } from '~/utils';
@@ -163,6 +163,7 @@
   import { _t } from '~/locales';
   import EmptyState from '~/components/ui/EmptyState.vue';
 
+  const ElTableColumn = TableColumn<UserRecord>;
   const gostore = useOptionsStore();
   const router = useRouter();
 

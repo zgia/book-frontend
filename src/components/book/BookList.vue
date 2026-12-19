@@ -114,7 +114,7 @@
         sortable="custom"
       >
         <template #default="scope">
-          <span class="book-words u-num" :title="scope.row.word_count">{{
+          <span class="book-words u-num" :title="scope.row.word_count?.toString()">{{
             wc2Wan(scope.row.word_count)
           }}</span>
         </template>
@@ -233,7 +233,12 @@
 <script lang="ts" setup>
   import { computed, onMounted } from 'vue';
   import { onBeforeRouteUpdate } from 'vue-router';
-  import { ElMessage, ElMessageBox, TableInstance } from 'element-plus';
+  import {
+    ElMessage,
+    ElMessageBox,
+    ElTableColumn as TableColumn,
+    TableInstance,
+  } from 'element-plus';
   import { BookService } from '~/http';
   import { Book, displayVolumeTitle, wc2Wan, santSearchMode } from '~/models';
   import {
@@ -250,6 +255,7 @@
   import EmptyState from '~/components/ui/EmptyState.vue';
   import RateStars from '~/components/ui/RateStars.vue';
 
+  const ElTableColumn = TableColumn<Book>;
   const gostore = useOptionsStore();
   const ustore = useUserStore();
   gostore.headerIndex = 'booklist';
@@ -398,9 +404,9 @@
     return '/?sm=author&q=' + encodeURIComponent(name);
   };
 
-  const latestTitle = ({ latest, latest_volume_title, title }: Partial<Book>) =>
+  const latestTitle = ({ latest, latest_volume_title, title }: Book) =>
     latest_volume_title
-      ? `${displayVolumeTitle(latest_volume_title, title || '')} · ${latest}`
+      ? `${displayVolumeTitle(latest_volume_title, title)} · ${latest}`
       : latest || '';
 
   // 列表只显示章节号，悬停查看完整标题。
