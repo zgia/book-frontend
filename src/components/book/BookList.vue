@@ -147,16 +147,6 @@
       >
         <template #default="scope">
           <div class="row-actions">
-            <button
-              v-if="ustore.canEdit"
-              type="button"
-              class="icon-btn"
-              :aria-label="`编辑 ${scope.row.title}`"
-              :title="$t('book.op_edit')"
-              @click.stop="handleEdit(scope.$index, scope.row)"
-            >
-              <IconoirEdit />
-            </button>
             <el-dropdown trigger="click" placement="bottom-end" @command="handleRowCommand">
               <button
                 type="button"
@@ -169,16 +159,23 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item
-                    v-if="!scope.row.is_finished && ustore.canEdit"
-                    icon="IconoirCheck"
-                    :command="{ cmd: 'finish', index: scope.$index, row: scope.row }"
-                    >{{ $t('book.op_finish') }}</el-dropdown-item
+                    v-if="ustore.canEdit"
+                    icon="IconoirEdit"
+                    :command="{ cmd: 'edit', index: scope.$index, row: scope.row }"
+                    >{{ $t('book.op_edit') }}</el-dropdown-item
                   >
                   <el-dropdown-item
                     v-if="ustore.canEdit"
                     icon="IconoirStar"
+                    :divided="ustore.canEdit"
                     :command="{ cmd: 'rate', index: scope.$index, row: scope.row }"
                     >{{ $t('book.op_rate') }}</el-dropdown-item
+                  >
+                  <el-dropdown-item
+                    v-if="!scope.row.is_finished && ustore.canEdit"
+                    icon="IconoirCheck"
+                    :command="{ cmd: 'finish', index: scope.$index, row: scope.row }"
+                    >{{ $t('book.op_finish') }}</el-dropdown-item
                   >
                   <el-dropdown-item
                     v-if="ustore.canDelete"
@@ -497,6 +494,8 @@
       openFinishDialog(command.row);
     } else if (command.cmd === 'rate') {
       handleRate(command.index, command.row);
+    } else if (command.cmd === 'edit') {
+      handleEdit(command.index, command.row);
     } else if (command.cmd === 'delete') {
       handleDelete(command.index, command.row);
     }
