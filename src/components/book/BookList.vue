@@ -122,20 +122,26 @@
 
       <el-table-column
         :label="$t('book.latest')"
-        width="132"
+        width="164"
         v-if="showAuthor"
         :sort-orders="sortOrders"
         prop="updated_at"
         sortable="custom"
       >
         <template #default="scope">
-          <span v-if="scope.row.is_finished" class="book-done" :title="$t('book.finished_book')">
+          <span v-if="scope.row.is_finished" class="book-done" :title="$t('ui.finished')">
             <IconoirCheckCircled />
-            {{ $t('book.finished_book') }}
+            {{ $t('ui.finished') }}
           </span>
-          <span v-else class="book-latest" :title="scope.row.latest || ''">{{
-            latestChapter(scope.row) || '—'
-          }}</span>
+          <span v-else class="book-latest" :title="latestTitle(scope.row)">
+            <template v-if="scope.row.latest_volume_title">
+              <span class="book-latest__volume">{{
+                displayVolumeTitle(scope.row.latest_volume_title, scope.row.title)
+              }}</span>
+              <span>·</span>
+            </template>
+            <span>{{ latestChapter(scope.row.latest) }}</span>
+          </span>
         </template>
       </el-table-column>
 
@@ -232,7 +238,7 @@
   import { onBeforeRouteUpdate } from 'vue-router';
   import { ElMessage, ElMessageBox, TableInstance } from 'element-plus';
   import { BookService } from '~/http';
-  import { Book, wc2Wan, santSearchMode } from '~/models';
+  import { Book, displayVolumeTitle, wc2Wan, santSearchMode } from '~/models';
   import {
     intval,
     isEmpty,
@@ -397,27 +403,20 @@
     return '/?sm=author&q=' + encodeURIComponent(name);
   };
 
-  // 是否完本、最新章节
-  const latestChapter = (book: Book) => {
-    if (book.is_finished === 1) {
-      return '';
-    }
+  const latestTitle = ({ latest, latest_volume_title, title }: Partial<Book>) =>
+    latest_volume_title
+      ? `${displayVolumeTitle(latest_volume_title, title || '')} · ${latest}`
+      : latest || '';
 
-    // 不要章节名称，只要：第xxx章
-    let lc = '';
-    if (book.latest) {
-      // eslint-disable-next-line no-irregular-whitespace
-      const match = book.latest.match(/(.*?)(章|回|　| |:|：|、|）)/) || [
-        book.latest.substring(0, 9),
-      ];
-      lc = match[0];
-    }
-
-    return lc;
+  // 列表只显示章节号，悬停查看完整标题。
+  const latestChapter = (latest?: string) => {
+    const raw = latest?.trim();
+    if (!raw) return '—';
+    return raw.match(/.*?[章回\u3000 :：、）]/)?.[0].trim() || raw.slice(0, 9);
   };
 
   // 当前操作的图书
-  const currentBook: Book = reactive({ id: 0, title: '' });
+  const currentBook = ref<Book>({ id: 0, title: '' });
   const currentBookIdx = ref(0);
 
   // ***************** 编辑 ***************** //
@@ -426,7 +425,7 @@
 
   // 更新列表
   const afterBookUpdated = (book: Book) => {
-    if (currentBook.id === 0) {
+    if (currentBook.value.id === 0) {
       bookData.unshift(book);
     } else {
       bookData[currentBookIdx.value] = book;
@@ -436,10 +435,7 @@
   const handleEdit = (index: number, row: Book) => {
     openLoading();
 
-    for (var i in row) {
-      currentBook[i] = row[i];
-    }
-
+    currentBook.value = { ...row };
     currentBookIdx.value = index;
     editBookVisible.value = true;
   };
@@ -756,13 +752,17 @@
   }
 
   .book-latest {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: flex;
+    gap: 4px;
     font-size: 12px;
     line-height: 1.5;
     color: var(--app-ink-3);
     white-space: nowrap;
+  }
+
+  .book-latest__volume {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .book-done {

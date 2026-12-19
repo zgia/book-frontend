@@ -333,7 +333,7 @@
   import { useEventListener, useMediaQuery } from '@vueuse/core';
   import { ElMessage, ElMessageBox } from 'element-plus';
   import { BookService } from '~/http';
-  import { Book, Chapter, Volume, setBookInfo, wc2Wan } from '~/models';
+  import { Book, Chapter, Volume, displayVolumeTitle, setBookInfo, wc2Wan } from '~/models';
   import { dialogWidth, intval, openFinishDialog, openRateDialog, splitAuthors } from '~/utils';
   import { useOptionsStore, useUserStore } from '~/stores';
   import { _t } from '~/locales';
@@ -400,8 +400,7 @@
     return title.length > len ? title.substring(0, len) + '…' : title;
   };
 
-  const volumeTitle = (volume: Volume) =>
-    volume.title === currentBook.title ? _t('chapter.default_volume') : volume.title;
+  const volumeTitle = (volume: Volume) => displayVolumeTitle(volume.title, currentBook.title);
 
   // 该卷是否有封面或插画：没有就完全不渲染右侧素材列，不留空白
   const hasMedia = (volume: Volume) => !!volume.cover || !!volume.illustrations?.length;

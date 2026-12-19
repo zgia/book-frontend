@@ -4,6 +4,9 @@ import { _t, defaultLanguage } from '~/locales';
 
 export const searchModeList = ['title', 'content', 'author', 'categ'];
 
+export const displayVolumeTitle = (title: string, bookTitle: string) =>
+  title === bookTitle ? _t('chapter.default_volume') : title;
+
 export const santSearchMode = (sm: string) => {
   return searchModeList.includes(sm) ? sm : '';
 };

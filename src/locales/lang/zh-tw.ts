@@ -47,7 +47,6 @@ export default {
     rate_is_empty: '請選擇 1-5 星評分',
     book_rated_ok: '圖書 <{title}> 被評為 {rate} 分',
     book_rated_error: '圖書評分失敗：{err}',
-    finished_book: '已完本',
     confirm_finish_book: '確認此書《{title}》設定為完本嗎？ ',
     book_finished_ok: '已經完本。 ',
     book_finished_error: '完本設定失敗：{err}',

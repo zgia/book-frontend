@@ -47,7 +47,6 @@ export default {
     rate_is_empty: 'Please select a rating from 1 to 5',
     book_rated_ok: 'The book <{title}> has been rated to {rate}.',
     book_rated_error: 'The book cannot be rated：{err}.',
-    finished_book: 'Finished',
     confirm_finish_book: 'Do you want to finish the book <{title}>?',
     book_finished_ok: 'The nbook is finished.',
     book_finished_error: 'The book cannot be finished：{err}.',

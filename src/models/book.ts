@@ -11,6 +11,7 @@ export interface Book {
   word_count?: number;
   is_finished?: number;
   latest?: string;
+  latest_volume_title?: string;
   rate?: number;
 }
 

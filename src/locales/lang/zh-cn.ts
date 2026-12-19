@@ -47,7 +47,6 @@ export default {
     rate_is_empty: '请选择 1-5 星评分',
     book_rated_ok: '图书 <{title}> 被评为 {rate} 分',
     book_rated_error: '图书评分失败：{err}',
-    finished_book: '已完本',
     confirm_finish_book: '确认此书《{title}》设置为完本吗？',
     book_finished_ok: '已经完本。',
     book_finished_error: '完本设置失败：{err}',
