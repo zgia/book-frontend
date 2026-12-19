@@ -372,7 +372,6 @@ export default {
     clear_query: 'Clear keyword',
     filtered: 'Filtered',
     rate_filtered: 'Rated {rate}',
-    page_info: 'Page {page} of {total}',
     books_count: '{total} books',
     authors_count: '{total} authors',
     volumes_count: '{total} volumes',

@@ -207,9 +207,6 @@
     </el-table>
 
     <div v-if="total" class="list-foot">
-      <p class="list-foot__meta u-num">
-        {{ $t('ui.page_info', { page, total: totalPages }) }}
-      </p>
       <el-pagination
         layout="prev, pager, next"
         :pager-count="pagerCount"
@@ -314,8 +311,6 @@
   const filterHint = computed(() => {
     return searchForm.rate ? _t('ui.rate_filtered', { rate: searchForm.rate }) : '';
   });
-
-  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / (gostore.pagesize || 20))));
 
   // 翻页时，更新路由
   onBeforeRouteUpdate(async (to, from) => {
@@ -798,24 +793,15 @@
 
   .list-foot {
     display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 20px 0 40px;
     margin-top: 4px;
     border-top: 1px solid var(--app-line);
   }
 
-  .list-foot__meta {
-    margin: 0;
-    font-size: 12px;
-    color: var(--app-ink-3);
-  }
-
   @media (width <= 640px) {
     .list-foot {
-      flex-direction: column;
-      align-items: flex-start;
+      justify-content: flex-start;
       padding-bottom: 32px;
     }
   }

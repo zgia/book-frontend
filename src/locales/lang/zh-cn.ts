@@ -365,7 +365,6 @@ export default {
     clear_query: '清空关键字',
     filtered: '已筛选',
     rate_filtered: '评分筛选 {rate}',
-    page_info: '第 {page} 页 · 共 {total} 页',
     books_count: '{total} 本',
     authors_count: '{total} 位作者',
     volumes_count: '{total} 卷',

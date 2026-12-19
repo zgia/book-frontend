@@ -100,9 +100,6 @@
     </el-table>
 
     <div v-if="total" class="list-foot">
-      <p class="list-foot__meta u-num">
-        {{ $t('ui.page_info', { page, total: totalPages }) }}
-      </p>
       <el-pagination
         layout="prev, pager, next"
         :pager-count="pagerCount"
@@ -127,7 +124,7 @@
   </div>
 </template>
 <script lang="ts" setup>
-  import { computed, onMounted } from 'vue';
+  import { onMounted } from 'vue';
   import { ElMessage, ElMessageBox } from 'element-plus';
   import { AuthorService } from '~/http';
   import { Author } from '~/models';
@@ -168,8 +165,6 @@
   const pagerCount = ref(7);
   // 是否使用小型分页样式
   const pagerSmall = ref(false);
-
-  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / (gostore.pagesize || 20))));
 
   // 调整页面宽度
   const showAuthor = ref(true);
@@ -386,18 +381,10 @@
 
   .list-foot {
     display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 20px 0 40px;
     margin-top: 4px;
     border-top: 1px solid var(--app-line);
-  }
-
-  .list-foot__meta {
-    margin: 0;
-    font-size: 12px;
-    color: var(--app-ink-3);
   }
 
   @media (width <= 768px) {
@@ -411,8 +398,7 @@
     }
 
     .list-foot {
-      flex-direction: column;
-      align-items: flex-start;
+      justify-content: flex-start;
     }
   }
 </style>
