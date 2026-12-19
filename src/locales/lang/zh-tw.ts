@@ -405,6 +405,7 @@ export default {
     breadcrumb: '導覽路徑',
     other: '其他',
     ongoing: '連載中',
+    finished: '完本',
     more_actions: '更多操作',
     download_book: '下載圖書',
     downloading: '下載中…',

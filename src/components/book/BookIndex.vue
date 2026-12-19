@@ -39,9 +39,7 @@
         <div class="book-hero__stats">
           <span class="book-hero__rate">
             <RateStars :value="currentBook.rate || 0" size="lg" tone="accent" />
-            <span class="book-hero__rate-num u-num">{{
-              currentBook.rate ? `${currentBook.rate} / 5` : '未评分'
-            }}</span>
+            <span v-if="!currentBook.rate" class="book-hero__unrated">未评分</span>
           </span>
           <span v-if="currentBook.word_count" class="book-hero__stat u-num">{{
             $t('ui.words_count', { words: wc2Wan(currentBook.word_count) })
@@ -50,7 +48,7 @@
             $t('ui.chapters_count', { total: chapterTotal })
           }}</span>
           <span class="book-hero__stat">
-            {{ currentBook.is_finished ? $t('book.finished_book') : $t('ui.ongoing') }}
+            {{ currentBook.is_finished ? $t('ui.finished') : $t('ui.ongoing') }}
           </span>
         </div>
 
@@ -172,7 +170,7 @@
           <span class="dot-sep" aria-hidden="true" />
           {{
             currentBook.is_finished
-              ? $t('book.finished_book')
+              ? $t('ui.finished')
               : $t('chapter.beupto') + ' ' + (latestParts.chapter || '—')
           }}
         </p>
@@ -591,6 +589,22 @@
     Object.values(chapterData).reduce((sum, list) => sum + (list?.length || 0), 0),
   );
 
+  // 不同卷可能都有“后记”，同名时取最近添加的章节。
+  const latestVolumeTitle = computed(() => {
+    if (volumeData.length < 2 || !currentBook.latest) return '';
+
+    let latestId = 0;
+    let title = '';
+    for (const volume of volumeData) {
+      const match = chapterData[volume.id]?.findLast((item) => item.title === currentBook.latest);
+      if (match && match.id > latestId) {
+        latestId = match.id;
+        title = volumeTitle(volume);
+      }
+    }
+    return title;
+  });
+
   // 把 “第50章 乱战（3）” 拆成章节号与标题，避免整串挤在一起
   const latestParts = computed(() => {
     const raw = (currentBook.latest || '').replace(/\u3000/g, ' ').trim();
@@ -600,14 +614,11 @@
     }
 
     const idx = raw.search(/[章回]/);
-    if (idx === -1) {
-      return { chapter: raw, title: '' };
-    }
-
+    const chapter = idx === -1 ? raw : raw.slice(0, idx + 1);
     return {
-      chapter: raw.slice(0, idx + 1).trim(),
+      chapter: [latestVolumeTitle.value, chapter].filter(Boolean).join(' · '),
       title: raw
-        .slice(idx + 1)
+        .slice(chapter.length)
         .replace(/^[\s:：·、,，.。]+/, '')
         .trim(),
     };
@@ -907,7 +918,7 @@
     align-items: center;
   }
 
-  .book-hero__rate-num {
+  .book-hero__unrated {
     font-size: 11.5px;
     color: var(--app-ink-3);
   }

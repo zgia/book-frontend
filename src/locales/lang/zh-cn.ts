@@ -405,6 +405,7 @@ export default {
     breadcrumb: '面包屑',
     other: '其他',
     ongoing: '连载中',
+    finished: '完本',
     more_actions: '更多操作',
     download_book: '下载图书',
     downloading: '下载中…',

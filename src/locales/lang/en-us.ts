@@ -412,6 +412,7 @@ export default {
     breadcrumb: 'Breadcrumb',
     other: 'Other',
     ongoing: 'Ongoing',
+    finished: 'Finished',
     more_actions: 'More actions',
     download_book: 'Download book',
     downloading: 'Downloading…',
