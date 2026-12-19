@@ -1,0 +1,20 @@
+/dist/*
+.local
+.output.js
+/node_modules/**
+
+**/*.svg
+**/*.sh
+
+# 生成的类型声明、第三方资源及压缩的地图数据
+/components.d.ts
+/src/types/auto-import.d.ts
+
+# element-plus 主题入口（@forward 配置式 sass 入口），不参与格式化
+/src/styles/element/
+
+# 与 `pnpm lint:fix` 的 Prettier 通配范围保持一致：该命令的 Prettier 只处理 ts/vue/css/json，
+# .scss 独立文件仅由 stylelint --fix 处理，不经过 Prettier。
+# 注意：本文件不影响 .vue 内嵌 <style> —— Prettier 解析 .vue 时对内嵌样式直接使用内置
+# css/scss 打印器，不会查 ignore；内嵌样式的一致性靠 .vscode/settings.json 绑定格式化器保证。
+**/*.scss

@@ -1,0 +1,85 @@
+{
+  // 目标：VS Code「格式化文档」/ 保存后的结果与 `pnpm lint:fix` 完全一致。
+  //
+  // pnpm lint:fix 依次执行：
+  //   1. prettier --write "src/**/*.{js,mjs,ts,jsx,tsx,vue,less,css,json}" .stylelintrc.cjs
+  //      .prettierrc.cjs eslint.config.mjs vite.config.ts tsconfig.json
+  //   2. eslint --fix "src/**/*.{js,mjs,ts,jsx,tsx,vue}"
+  //   3. stylelint --fix "src/**/*.{vue,scss,css,less}"
+  //
+  // 所以本文件必须显式钉住每个语言的格式化器：用户的全局设置（例如把 [vue] 指给
+  // Vue.volar）优先级低于工作区设置，若不在这里写清楚，菜单格式化会走 Volar，
+  // 产出与 lint:fix 不同的缩进，随后又被 lint:fix 覆盖回去。
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // 保存时与 lint:fix 的第 2、3 步对齐（Prettier 的格式化由下面的语言级配置负责）
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+
+  // 显式绑定 Prettier 插件使用的仓库内 Prettier，避免与全局版本不一致
+  "prettier.resolveGlobalModules": true,
+  "prettier.requireConfig": true,
+  "prettier.configPath": ".prettierrc.cjs",
+  "prettier.ignorePath": ".prettierignore",
+
+  // 注意：不能在 .prettierignore 里忽略 .scss 来“绕开” .vue 的内嵌样式——
+  // Prettier 解析 .vue 时对内嵌 <style> 直接用内置 css/scss 打印器，不会再查 ignore。
+  // 因此 .vue 的 <style> 必须由 Prettier 统一处理，才能与 lint:fix 保持一致。
+  "[vue]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  // lint:fix 的 Prettier 通配里包含 css / less，这里保持一致
+  "[css]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[less]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  // lint:fix 的 Prettier 通配里没有 scss（只有 stylelint --fix 处理），
+  // 用户的全局设置把 [scss] 指给了 Prettier，这里纠正为不格式化。
+  "[scss]": {
+    "editor.defaultFormatter": null,
+    "editor.formatOnSave": false
+  },
+
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+    "vue"
+  ],
+
+  // 关闭 VS Code 内置校验/格式化，避免与 Prettier 规则打架
+  "html.format.enable": false,
+  "json.format.enable": false,
+  "css.validate": false,
+  "scss.validate": false,
+  "less.validate": false,
+
+  // 与 .editorconfig 一致，避免保存时产生 lint:fix 不会有的改动
+  "editor.detectIndentation": false,
+  "editor.insertSpaces": true,
+  "editor.tabSize": 2,
+  "files.eol": "\n"
+}
