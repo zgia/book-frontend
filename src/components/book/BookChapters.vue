@@ -39,6 +39,17 @@
           </span>
           <span class="reader__meta-actions">
             <button
+              v-if="canAsk"
+              class="reader__edit reader__ask"
+              type="button"
+              :aria-label="$t('assistant.entry')"
+              :title="$t('assistant.entry')"
+              @click="assistantVisible = true"
+            >
+              <i-tabler-sparkles />
+              <span>{{ $t('assistant.entry') }}</span>
+            </button>
+            <button
               v-if="currentChapter.id"
               class="reader__edit reader__comment-entry"
               type="button"
@@ -182,6 +193,16 @@
 
       <div class="reader-tools" :class="{ 'is-hidden': !showReaderTools }">
         <button
+          v-if="canAsk"
+          class="reader-tools__btn"
+          type="button"
+          :aria-label="$t('assistant.entry')"
+          :title="$t('assistant.entry')"
+          @click="assistantVisible = true"
+        >
+          <i-tabler-sparkles />
+        </button>
+        <button
           class="reader-tools__btn"
           type="button"
           :aria-label="$t('comment.chapter_entry')"
@@ -240,6 +261,13 @@
       </span>
     </article>
 
+    <ChapterAssistantDrawer
+      v-if="canAsk"
+      v-model="assistantVisible"
+      :book-id="bookid"
+      :chapter-id="currentChapter.id"
+      :title="currentChapter.title"
+    />
     <ChapterCommentsDrawer
       v-model="commentDrawer.visible"
       :book-id="bookid"
@@ -414,6 +442,10 @@
   );
   const activeMarkdownParagraph = ref<number>();
   const chapterReady = ref(false);
+  const assistantVisible = ref(false);
+  const canAsk = computed(
+    () => chapterReady.value && currentChapter.id && currentChapter.content.trim().length > 0,
+  );
   const savingParagraphs = reactive(new Set<number>());
   const canAddBookmark = computed(
     () => chapterReady.value && Boolean(ustore.user?.id && currentChapter.content.trim()),
@@ -624,6 +656,7 @@
     readingPosition.stop();
     const request = ++chapterRequest;
     chapterReady.value = false;
+    assistantVisible.value = false;
     bookmarkChoices.value = [];
     activeMarkdownParagraph.value = undefined;
     savingParagraphs.clear();
@@ -743,6 +776,7 @@
       v &&
       !gostore.dialogPopup &&
       !commentDrawer.visible &&
+      !assistantVisible.value &&
       !isTypingTarget(document.activeElement)
     ) {
       handleFlip('right');
@@ -753,6 +787,7 @@
       v &&
       !gostore.dialogPopup &&
       !commentDrawer.visible &&
+      !assistantVisible.value &&
       !isTypingTarget(document.activeElement)
     ) {
       handleFlip('left');
@@ -766,6 +801,7 @@
       v &&
       !gostore.dialogPopup &&
       !commentDrawer.visible &&
+      !assistantVisible.value &&
       !isInteractiveTarget(document.activeElement)
     ) {
       goIndex();

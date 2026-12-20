@@ -570,6 +570,14 @@ svg[viewBox='0 0 24 24'] [stroke-width] {
     background-color 0.15s var(--app-ease);
 }
 
+.reader__edit.reader__ask {
+  gap: 4px;
+  width: auto;
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .reader__edit:hover {
   color: var(--app-ink);
   background: var(--app-raised);
