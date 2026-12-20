@@ -36,7 +36,20 @@
         @keydown.enter="onEnter"
       />
       <div class="assistant-actions">
-        <span><i-tabler-sparkles /> {{ $t('assistant.local') }} · qwen3.5:4b</span>
+        <el-select
+          v-if="options.ollamaModels.length > 1"
+          v-model="options.ollamaModel"
+          class="assistant-model"
+          :aria-label="$t('assistant.model')"
+          :disabled="running"
+          @change="clearReply"
+        >
+          <template #prefix><i-tabler-sparkles /></template>
+          <el-option v-for="name in options.ollamaModels" :key="name" :value="name" :label="name" />
+        </el-select>
+        <span v-else class="assistant-model">
+          <i-tabler-sparkles /> {{ $t('assistant.local') }} · {{ options.ollamaModel }}
+        </span>
         <el-button v-if="running" @click="stop">{{ $t('assistant.stop') }}</el-button>
         <el-button v-else type="primary" :disabled="!prompt.trim()" @click="send">
           {{ $t('assistant.send') }}
@@ -62,9 +75,11 @@
   import MarkdownIt from 'markdown-it';
   import { askChapter } from '~/http/chapterAssistant';
   import { _t } from '~/locales';
+  import { useOptionsStore } from '~/stores';
 
   const props = defineProps<{ bookId: number; chapterId: number; title: string }>();
   const visible = defineModel<boolean>({ required: true });
+  const options = useOptionsStore();
   const prompt = ref(_t('assistant.prompt'));
   const answer = ref('');
   const status = ref('');
@@ -97,18 +112,24 @@
     }
   }
 
+  function clearReply() {
+    error.value = '';
+    answer.value = '';
+    status.value = '';
+  }
+
   async function send() {
     if (running.value || !prompt.value.trim()) return;
     const controller = new AbortController();
     request.value = controller;
-    error.value = '';
-    answer.value = '';
+    clearReply();
     status.value = _t('assistant.reading');
     try {
       await askChapter(
         props.bookId,
         props.chapterId,
         prompt.value.trim(),
+        options.ollamaModel,
         controller.signal,
         (reply) => {
           if (controller.signal.aborted) return;
@@ -155,7 +176,12 @@
     font-size: 12px;
     color: var(--app-ink-3);
 
-    span {
+    .assistant-model {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    span.assistant-model {
       display: inline-flex;
       gap: 6px;
       align-items: center;

@@ -10,6 +10,8 @@ export const useOptionsStore = defineStore('globalOptions', {
     pagesize: VITE_PAGE_SIZE,
     categories: [] as Category[],
     bookCount: 0,
+    ollamaModels: [] as string[],
+    ollamaModel: '',
     categoryMap: {},
     options: {},
     book: null as Book | null,
@@ -33,6 +35,10 @@ export const useOptionsStore = defineStore('globalOptions', {
           this.pagesize = intval(resp.data.pagesize) ?? this.pagesize;
           this.categories = resp.data.categories;
           this.bookCount = resp.data.book_count;
+          this.ollamaModels = resp.data.ollama_models ?? [];
+          if (!this.ollamaModels.includes(this.ollamaModel)) {
+            this.ollamaModel = this.ollamaModels[0] ?? '';
+          }
           this.categories.forEach((v) => {
             this.categoryMap[v['id']] = v['title'];
           });

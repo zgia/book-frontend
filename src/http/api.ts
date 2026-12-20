@@ -31,6 +31,7 @@ export class SystemService {
     return request<{
       categories: Category[];
       book_count: number;
+      ollama_models: string[];
       options: object;
       pagesize: number;
     }>('/options');

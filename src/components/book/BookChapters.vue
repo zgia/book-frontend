@@ -444,7 +444,11 @@
   const chapterReady = ref(false);
   const assistantVisible = ref(false);
   const canAsk = computed(
-    () => chapterReady.value && currentChapter.id && currentChapter.content.trim().length > 0,
+    () =>
+      chapterReady.value &&
+      gostore.ollamaModel &&
+      currentChapter.id &&
+      currentChapter.content.trim().length > 0,
   );
   const savingParagraphs = reactive(new Set<number>());
   const canAddBookmark = computed(

@@ -14,6 +14,7 @@ export async function askChapter(
   bookId: number,
   chapterId: number,
   prompt: string,
+  model: string,
   signal: AbortSignal,
   onReply: (reply: ChapterReply) => void,
 ) {
@@ -21,7 +22,7 @@ export async function askChapter(
   const response = await fetch(`${base}/book/${bookId}/chapter/${chapterId}/ask`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${getToken()}` },
-    body: new URLSearchParams({ prompt }),
+    body: new URLSearchParams({ prompt, model }),
     signal,
   });
   if (!response.ok) {
