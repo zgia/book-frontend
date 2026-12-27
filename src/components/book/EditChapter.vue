@@ -51,15 +51,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('chapter.edit_content_format_label')" class="edit-format">
-          <el-segmented
-            v-model="opForm.content_format"
-            class="mode-switch"
-            size="default"
-            :options="[
-              { label: $t('chapter.edit_content_format_text'), value: 'text' },
-              { label: 'Markdown', value: 'markdown' },
-            ]"
-          />
+          <ContentFormatSwitch v-model="opForm.content_format" />
         </el-form-item>
       </div>
 
@@ -165,7 +157,8 @@
   import { BookService } from '~/http';
   import { intval } from '~/utils';
   import { Book, Volume, setBookInfo } from '~/models';
-  import type { ChapterContentFormat } from '~/models';
+  import type { ContentFormat } from '~/models';
+  import ContentFormatSwitch from './ContentFormatSwitch.vue';
   import { useOptionsStore } from '~/stores';
   import { _t } from '~/locales';
 
@@ -249,7 +242,7 @@
     id: chapterid.value,
     title: '',
     content: '',
-    content_format: 'text' as ChapterContentFormat,
+    content_format: 'text' as ContentFormat,
     volume_id: 0,
     book_id: bookid.value,
   });

@@ -62,7 +62,12 @@
         </p>
 
         <div v-if="currentBook.summary" class="book-hero__summary">
-          <p class="book-hero__summary-text">{{ currentBook.summary }}</p>
+          <MarkdownContent
+            v-if="currentBook.summary_format === 'markdown'"
+            class="book-hero__summary-text"
+            :source="currentBook.summary"
+          />
+          <p v-else class="book-hero__summary-text">{{ currentBook.summary }}</p>
           <p v-if="currentBook.source" class="book-hero__source">
             {{ $t('book.book_source', { source: currentBook.source }) }}
           </p>
@@ -337,6 +342,7 @@
   import { dialogWidth, intval, openFinishDialog, openRateDialog, splitAuthors } from '~/utils';
   import { useOptionsStore, useUserStore } from '~/stores';
   import { _t } from '~/locales';
+  import MarkdownContent from './MarkdownContent.vue';
   import BookCover from '~/components/ui/BookCover.vue';
   import RateStars from '~/components/ui/RateStars.vue';
   import EmptyState from '~/components/ui/EmptyState.vue';
@@ -960,7 +966,19 @@
     font-size: 13.5px;
     line-height: 1.85;
     color: var(--app-ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  p.book-hero__summary-text {
     white-space: pre-wrap;
+  }
+
+  .book-hero__summary-text :deep(> :first-child) {
+    margin-top: 0;
+  }
+
+  .book-hero__summary-text :deep(> :last-child) {
+    margin-bottom: 0;
   }
 
   .book-hero__source {

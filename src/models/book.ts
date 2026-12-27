@@ -1,3 +1,5 @@
+export type ContentFormat = 'text' | 'markdown';
+
 export interface Book {
   id: number;
   category_id?: number | string;
@@ -6,6 +8,7 @@ export interface Book {
   author?: string;
   author_former_name?: string;
   summary?: string;
+  summary_format?: ContentFormat;
   source?: string;
   cover?: string;
   word_count?: number;
@@ -22,15 +25,13 @@ export interface Category {
   book_count?: number;
 }
 
-export type ChapterContentFormat = 'text' | 'markdown';
-
 export interface Chapter {
   id: number;
   title: string;
   volume_id?: number | string;
   word_count?: number;
   content?: string;
-  content_format?: ChapterContentFormat;
+  content_format?: ContentFormat;
   created_at?: string;
 }
 

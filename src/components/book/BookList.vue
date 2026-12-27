@@ -37,7 +37,7 @@
             <router-link
               :to="bookUrl(scope.row)"
               class="book-link"
-              :title="scope.row.summary || scope.row.title"
+              :title="summaryTitles[scope.row.id] || scope.row.title"
               >{{ scope.row.title }}</router-link
             >
             <span v-if="scope.row.alias" class="book-alias">{{ scope.row.alias }}</span>
@@ -239,6 +239,7 @@
     ElTableColumn as TableColumn,
     TableInstance,
   } from 'element-plus';
+  import { markdownText } from '~/utils/markdown';
   import { BookService } from '~/http';
   import { Book, displayVolumeTitle, wc2Wan, santSearchMode } from '~/models';
   import {
@@ -579,6 +580,14 @@
   const tableRef = ref<TableInstance>();
   // ***************** 列表 ***************** //
   const bookData: Book[] = reactive([]);
+  const summaryTitles = computed(() =>
+    Object.fromEntries(
+      bookData.map(({ id, summary, summary_format }) => [
+        id,
+        summary && summary_format === 'markdown' ? markdownText(summary) : summary,
+      ]),
+    ),
+  );
   let booksSeq = 0;
 
   const getBooks = () => {

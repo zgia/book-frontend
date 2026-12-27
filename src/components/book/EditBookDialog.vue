@@ -81,7 +81,34 @@
       </el-col>
       <el-col :span="24" class="book-form__row">
         <el-form-item :label="$t('book.summary')" label-position="left" prop="summary">
-          <el-input type="textarea" v-model="bookForm.summary" :rows="4" autocomplete="off" />
+          <div class="summary-toolbar">
+            <ContentFormatSwitch
+              v-model="bookForm.summary_format"
+              :aria-label="$t('book.summary_format')"
+              @update:model-value="previewSummary = false"
+            />
+            <el-button
+              v-if="bookForm.summary_format === 'markdown'"
+              link
+              type="primary"
+              :disabled="!bookForm.summary"
+              @click="previewSummary = !previewSummary"
+            >
+              {{ previewSummary ? $t('common.btn_edit') : $t('common.btn_preview') }}
+            </el-button>
+          </div>
+          <MarkdownContent
+            v-if="previewSummary"
+            class="summary-preview"
+            :source="bookForm.summary"
+          />
+          <el-input
+            v-else
+            type="textarea"
+            v-model="bookForm.summary"
+            :rows="4"
+            autocomplete="off"
+          />
         </el-form-item>
       </el-col>
       <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24" class="book-form__row">
@@ -130,7 +157,11 @@
   import { _t } from '~/locales';
   import CoverField from '~/components/ui/CoverField.vue';
 
+  import ContentFormatSwitch from './ContentFormatSwitch.vue';
+  import MarkdownContent from './MarkdownContent.vue';
+
   const gostore = useOptionsStore();
+  const previewSummary = ref(false);
 
   // 关闭窗口
   const handleClose = (done: () => void) => {
@@ -150,6 +181,7 @@
   for (var i in props.book) {
     bookForm[i] = props.book[i];
   }
+  bookForm.summary_format ??= 'text';
   if (!bookForm.category_id) {
     bookForm.category_id = '';
   } else {
@@ -281,6 +313,29 @@
   .book-form :deep(.el-form-item) {
     margin-right: 0;
     margin-bottom: 20px;
+  }
+
+  .summary-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .summary-preview {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 7em;
+    max-height: 36vh;
+    padding: 8px 12px;
+    overflow: auto;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--app-line-2);
+    border-radius: 6px;
   }
 
   .category-select {
