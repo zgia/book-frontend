@@ -56,7 +56,9 @@
 
       <p v-if="!id" class="cover-field__note">{{ saveFirstTip }}</p>
       <p v-else class="cover-field__note u-num">{{
-        $t('cover.spec', { size: formatBytes(COVER_MAX_BYTES) })
+        $t(kind === 'volume' ? 'cover.volume_spec' : 'cover.spec', {
+          size: formatBytes(COVER_MAX_BYTES),
+        })
       }}</p>
     </div>
 
@@ -181,7 +183,7 @@
       return;
     }
 
-    if (file.size > COVER_MAX_BYTES * 4) {
+    if (file.size > (props.kind === 'volume' ? COVER_MAX_BYTES : COVER_MAX_BYTES * 4)) {
       ElMessage.error(_t('cover.err_too_large', { size: formatBytes(COVER_MAX_BYTES) }));
       return;
     }
@@ -193,7 +195,8 @@
     uploading.value = true;
     percent.value = 12;
 
-    const pending = prepareCoverFile(file);
+    // 卷封面的原始文件也供原图查看，避免在浏览器重编码。
+    const pending = props.kind === 'volume' ? file : prepareCoverFile(file);
     percent.value = 35;
 
     try {

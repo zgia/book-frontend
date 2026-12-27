@@ -83,7 +83,8 @@ export default {
   cover: {
     title: '封面',
     book_hint: '图书封面，显示在书单、书架与详情页。',
-    volume_hint: '卷封面，显示在卷管理与目录的卷标题旁。',
+    volume_hint: '上传后会保留原图。取消封面后，图片仍保留在插画列表中。',
+    volume_spec: '支持 JPG、PNG、WebP，最大 {size}。',
     book_placeholder: '暂无图书封面',
     volume_placeholder: '暂无卷封面',
     preview_alt: '封面预览',

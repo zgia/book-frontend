@@ -85,7 +85,9 @@ export default {
   cover: {
     title: 'Cover',
     book_hint: 'The book cover shown in the list, shelf and detail page.',
-    volume_hint: 'The volume cover shown in volume management and the table of contents.',
+    volume_hint:
+      'Uploads keep the original. Removing a cover keeps the image in the illustration list.',
+    volume_spec: 'JPG, PNG or WebP up to {size}.',
     book_placeholder: 'No book cover',
     volume_placeholder: 'No volume cover',
     preview_alt: 'Cover preview',

@@ -201,6 +201,7 @@
     }
   };
 
+  defineExpose({ load });
   watch(() => props.volumeId, load, { immediate: true });
 
   const pick = () => inputRef.value?.click();

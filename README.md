@@ -128,8 +128,7 @@ location /api/ {
 
 完整示例（含 gzip、history 路由回退与图片目录）见 [`nginx_book.conf`](./nginx_book.conf)。
 
-> `/images/` 必须指向 `public/`（而不是 `dist/`）：封面由后台在线上传，
-> 直接写进 `public/images/covers/`，`dist/` 每次构建都会重建，放在里面的图片会丢。
+图片存放在构建目录之外。Nginx 的图片根路径指向 `images/` 的上级目录，只开放封面和插画展示图。请在迁移前启用 `nginx_book.conf` 中的访问规则，避免静态服务暴露 `orig/` 下的原图。
 
 ## 自定义开发
 
@@ -149,11 +148,9 @@ Element Plus 主题变量在 `src/styles/element/index.scss` 中覆盖，可参�
 
 ## 封面与本地图片
 
-- 图片放在 `public/images/`，例如 `public/images/covers/book/583.webp`、`public/images/covers/volume/28/48.jpg`，数据库里的 `cover` 字段保存 `/images/...` 路径。
-- 封面可以在界面里上传：编辑图书（`EditBookDialog`）与编辑卷（`EditVolumeDialog`）中都有封面区，
-  上传到 `book/<图书ID>.jpg|png|webp` 与 `volume/<图书ID>/<卷ID>.jpg|png|webp`，后端接口见 book-go 的 `/book/:id/cover`。
-  接受 JPG / PNG / WebP，超过 512KB 的图片会在浏览器里先等比缩小再上传；新建的图书/卷需先保存才能上传封面。
-- 开发时如果封面不在当前仓库的 `public` 下，在 `.env.development` 里设置 `VITE_COVERS_DIR=/path/to/public/images`，dev server 会把 `/images/**` 映射过去。
+- 图书封面使用 `/images/covers/book/<图书ID>.jpg|png|webp`，大图上传前会在浏览器中压缩。
+- 卷封面直接引用插画的 WebP 展示图。每卷在 `images/covers/volume/<图书ID>/<卷ID>/` 下使用 `illustrations/` 和 `orig/` 分别保存展示图与原图。上传卷封面保留原文件，默认最大 5 MB。取消封面不会删除该插画。
+- 开发时在 `.env.development` 中设置 `VITE_COVERS_DIR=/path/to/images`。Vite 只从该目录提供公开封面和展示图。原图使用带登录凭据的 API 读取。
 - 缺失的图片返回 404（而不是回退到 `index.html`），书封会自动落到页面内置的书脊卡，不会出现破图。
 
 ### 批量导入卷封面和插图

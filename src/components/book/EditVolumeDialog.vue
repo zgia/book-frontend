@@ -38,6 +38,7 @@
       </el-form-item>
       <el-form-item label="" class="illu-item">
         <IllustrationManager
+          ref="manager"
           :book-id="volForm.book_id ?? 0"
           :volume-id="volForm.id"
           @cover="onIllustrationCover"
@@ -104,9 +105,11 @@
     coverTouched.value = true;
   };
 
-  // 封面通过独立接口保存；这里回填最新路径
+  // 上传卷封面会新增插画，取消封面会清除选中标记。
+  const manager = ref<InstanceType<typeof IllustrationManager>>();
   const onCoverChanged = (vol: any) => {
     volForm.cover = vol?.cover || '';
+    void manager.value?.load();
     coverTouched.value = true;
   };
 

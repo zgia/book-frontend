@@ -38,10 +38,6 @@ const coversPlugin = (coversDir: string) => ({
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const raw = (req.url || '').split('?')[0];
-      if (!raw.startsWith('/images/')) {
-        return next();
-      }
-
       let decoded = raw;
       try {
         decoded = decodeURIComponent(raw);
@@ -51,10 +47,24 @@ const coversPlugin = (coversDir: string) => ({
         return;
       }
 
+      // 本机图片根目录包含原图，静态服务只允许访问公开图片。
+      if (/(?:^|[/\\])images[/\\](?:private[/\\]|.*[/\\]orig[/\\])/i.test(decoded)) {
+        res.statusCode = 404;
+        res.end('Image not found');
+        return;
+      }
+      if (!raw.startsWith('/images/')) {
+        return next();
+      }
       if (coversDir) {
         const filePath = path.resolve(coversDir, decoded.replace(/^\/images\//, ''));
         const inside = filePath === coversDir || filePath.startsWith(coversDir + path.sep);
-        if (inside && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        const relative = path.relative(coversDir, filePath).split(path.sep).join('/');
+        const isPublic =
+          /^covers\/(?:book\/\d+\.(?:jpg|png|webp)|volume\/\d+\/(?:\d+\.(?:jpg|png|webp)|\d+\/illustrations\/[\w-]+\.webp))$/.test(
+            relative,
+          );
+        if (inside && isPublic && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
           const ext = path.extname(filePath).toLowerCase();
           res.setHeader('Content-Type', imageMimes[ext] || 'application/octet-stream');
           fs.createReadStream(filePath).pipe(res);
