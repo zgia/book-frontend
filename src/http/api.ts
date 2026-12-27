@@ -182,7 +182,7 @@ export class BookService {
     return request<Volume>(sprintf('/book/%u/volume/%u', params.book_id, params.id));
   }
 
-  static async updateVolume(params: Params) {
+  static async updateVolume(params: Volume & { position?: number }) {
     return request<{ id: number }>(
       sprintf('/book/%u/volume/%u', params.book_id, params.id),
       params,

@@ -71,6 +71,8 @@ export default {
     volume_management: 'Volume Management',
     volume: 'Volume',
     title: 'Title',
+    position: 'Position',
+    position_hint: 'Choose 1–{max}. Other volumes shift automatically.',
     summary: 'Summary',
     cover: 'Cover',
     pagetitle_add_volume: 'Add volume',

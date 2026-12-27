@@ -65,7 +65,7 @@
               class="icon-btn"
               aria-label="编辑卷"
               :title="$t('common.btn_edit')"
-              @click="handleEdit(scope.$index, scope.row)"
+              @click="showNewVolumeDialog(scope.$index, scope.row)"
             >
               <IconoirEdit />
             </button>
@@ -95,6 +95,8 @@
     <newVolumeDialog
       v-if="newVolumeVisible"
       :volume="currentVol"
+      :position="currentPosition"
+      :max-position="tableData.length + (currentVol.id ? 0 : 1)"
       @hide="newVolumeVisible = false"
       @update="afterVolUpdated"
       @close-loading="closeLoading"
@@ -131,7 +133,8 @@
 
   // 当前操作的
   const currentBook: Book = reactive({ id: 0, title: '' });
-  const currentVol: Volume = reactive({ id: 0, title: '' });
+  const currentPosition = ref(1);
+  const currentVol = ref<Volume>({ id: 0, title: '' });
 
   // ***************** 新建 ***************** //
   const newVolumeDialog = defineAsyncComponent(() => import('./EditVolumeDialog.vue'));
@@ -146,44 +149,19 @@
       summary: '',
     };
 
-    showNewVolumeDialog(0, row);
+    showNewVolumeDialog(tableData.length, row);
   };
 
   const afterVolUpdated = (vol: Volume) => {
-    if (!vol?.id) {
-      return;
-    }
-
-    if (currentVol.id === 0) {
-      // 新卷：对话框保存后 ID 会回填
-      tableData.push(vol);
-    } else {
-      // 编辑（含只换了封面）：直接替换当前行
-      const idx = tableData.findIndex((item) => item.id === vol.id);
-      if (idx >= 0) {
-        tableData[idx] = vol;
-
-        // 封面文件是同名覆盖，地址没变时浏览器会继续用缓存里的旧图，
-        // 记一次版本号让 CoverPreview 带上 ?v= 重新加载。
-        coverVersions[vol.id] = Date.now();
-      }
-    }
-  };
-
-  const handleEdit = (index: number, row: Volume) => {
-    showNewVolumeDialog(index, row);
+    // 调序会同时改变其他卷的位置，封面预览也需要跟随新顺序。
+    coverVersions[vol.id] = Date.now();
+    getVolumes();
   };
 
   const showNewVolumeDialog = (index: number, row: Volume) => {
     openLoading();
-
-    // 清掉上一卷残留的字段，再拷贝当前行
-    Object.keys(currentVol).forEach((key) => delete currentVol[key]);
-    row.book_id = bookid.value;
-    for (var i in row) {
-      currentVol[i] = row[i];
-    }
-
+    currentPosition.value = index + 1;
+    currentVol.value = { ...row, book_id: bookid.value };
     newVolumeVisible.value = true;
   };
   // ***************** 编辑 ***************** //

@@ -70,6 +70,8 @@ export default {
     volume_management: '卷管理',
     volume: '卷',
     title: '卷名',
+    position: '目录位置',
+    position_hint: '可选 1–{max}，其他卷会自动顺移',
     summary: '简介',
     cover: '封面',
     pagetitle_add_volume: '新增卷',
