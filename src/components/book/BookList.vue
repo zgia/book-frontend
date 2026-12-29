@@ -185,6 +185,7 @@
                   >
                   <el-dropdown-item
                     v-if="ustore.canDelete"
+                    class="is-danger"
                     icon="IconoirTrash"
                     :divided="ustore.canEdit"
                     :command="{ cmd: 'delete', index: scope.$index, row: scope.row }"
