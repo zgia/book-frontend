@@ -179,7 +179,7 @@
                   >
                   <el-dropdown-item
                     v-if="!scope.row.is_finished && ustore.canEdit"
-                    icon="IconoirCheck"
+                    icon="IconoirCheckCircled"
                     :command="{ cmd: 'finish', index: scope.$index, row: scope.row }"
                     >{{ $t('book.op_finish') }}</el-dropdown-item
                   >

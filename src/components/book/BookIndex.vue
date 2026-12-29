@@ -142,7 +142,7 @@
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="!bookLoading && currentBook.id === bookid && !currentBook.is_finished"
-                    icon="IconoirCheck"
+                    icon="IconoirCheckCircled"
                     @click="openFinishDialog(currentBook)"
                   >
                     {{ $t('book.op_finish') }}
