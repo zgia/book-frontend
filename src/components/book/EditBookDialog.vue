@@ -96,6 +96,21 @@
             >
               {{ previewSummary ? $t('common.btn_edit') : $t('common.btn_preview') }}
             </el-button>
+            <template v-if="canGenerate">
+              <el-button v-if="generating" size="small" @click="stopGeneration">
+                {{ $t('assistant.stop') }}
+              </el-button>
+              <el-button
+                v-else-if="!draft"
+                type="primary"
+                plain
+                size="small"
+                :disabled="saving"
+                @click="generate"
+              >
+                <i-tabler-sparkles aria-hidden="true" />{{ $t('book.generate_summary') }}
+              </el-button>
+            </template>
           </div>
           <MarkdownContent
             v-if="previewSummary"
@@ -109,6 +124,27 @@
             :rows="4"
             autocomplete="off"
           />
+          <div v-if="generating" class="summary-status" role="status">
+            <span class="comment-thread__spinner" aria-hidden="true" />
+            {{ $t('book.generating_summary') }}
+          </div>
+          <p v-if="generationError" class="summary-error" role="alert">{{ generationError }}</p>
+          <section v-if="draft && canGenerate" class="summary-review" aria-live="polite">
+            <strong>{{ $t('book.summary_draft') }}</strong>
+            <p class="summary-review__text">{{ draft }}</p>
+            <p class="summary-review__hint">{{ $t('book.review_hint') }}</p>
+            <div class="summary-review__actions">
+              <el-button size="small" :disabled="generating" @click="discardDraft">{{
+                $t('book.discard_draft')
+              }}</el-button>
+              <el-button size="small" :disabled="generating" @click="generate">{{
+                $t('book.regenerate_summary')
+              }}</el-button>
+              <el-button size="small" :disabled="generating" type="primary" @click="adoptDraft">{{
+                $t('book.adopt_draft')
+              }}</el-button>
+            </div>
+          </section>
         </el-form-item>
       </el-col>
       <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24" class="book-form__row">
@@ -137,7 +173,7 @@
             icon="IconoirCheck"
             type="primary"
             :loading="saving"
-            :disabled="saving"
+            :disabled="saveDisabled"
             @click="submitForm(ruleFormRef)"
             >{{ $t('common.btn_save') }}</el-button
           >
@@ -153,7 +189,8 @@
   import { BookService } from '~/http';
   import { Book } from '~/models';
   import { intval, newbookShortcut, splitAuthors } from '~/utils';
-  import { useOptionsStore } from '~/stores';
+  import { generateBookSummary } from '~/http/chapterAssistant';
+  import { useOptionsStore, useUserStore } from '~/stores';
   import { _t } from '~/locales';
   import CoverField from '~/components/ui/CoverField.vue';
 
@@ -232,8 +269,66 @@
   const emit = defineEmits(['hide', 'closeLoading', 'update']);
   const saving = ref(false);
 
+  const user = useUserStore();
+  const canGenerate = computed(
+    () => bookForm.id > 0 && user.canEdit && gostore.ollamaModels.length > 0,
+  );
+  const draft = ref('');
+  const generationError = ref('');
+  const request = shallowRef<AbortController>();
+  const generating = computed(() => !!request.value);
+  const saveDisabled = computed(
+    () => saving.value || generating.value || !!draft.value || !user.canEdit,
+  );
+
+  function stopGeneration() {
+    request.value?.abort();
+    request.value = undefined;
+  }
+
+  function discardDraft() {
+    draft.value = '';
+    generationError.value = '';
+  }
+
+  async function generate() {
+    if (!canGenerate.value || generating.value || saving.value) return;
+    const controller = new AbortController();
+    request.value = controller;
+    generationError.value = '';
+    try {
+      const text = await generateBookSummary(bookForm.id, controller.signal);
+      if (!controller.signal.aborted) draft.value = text;
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        generationError.value =
+          err instanceof TypeError || err instanceof SyntaxError
+            ? _t('assistant.interrupted')
+            : (err as Error).message;
+      }
+    } finally {
+      if (request.value === controller) request.value = undefined;
+    }
+  }
+
+  // 采用只修改本地表单，保留用户选择的纯文本或 Markdown 格式。
+  function adoptDraft() {
+    if (!canGenerate.value || generating.value || !draft.value) return;
+    bookForm.summary = draft.value;
+    previewSummary.value = false;
+    discardDraft();
+  }
+
+  onBeforeUnmount(stopGeneration);
+  watch(canGenerate, (enabled) => {
+    if (!enabled) {
+      stopGeneration();
+      discardDraft();
+    }
+  });
+
   const update = () => {
-    if (saving.value) {
+    if (saveDisabled.value) {
       return;
     }
 
@@ -282,6 +377,7 @@
   };
 
   const hideme = () => {
+    stopGeneration();
     gostore.dialogPopup = false;
     emit('hide');
   };
@@ -323,6 +419,67 @@
     justify-content: space-between;
     width: 100%;
     margin-bottom: 8px;
+  }
+
+  .summary-toolbar .ep-button {
+    margin-left: 0;
+  }
+
+  .summary-toolbar svg {
+    margin-right: 4px;
+  }
+
+  .summary-status,
+  .summary-error,
+  .summary-review {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .summary-status {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--app-ink-3);
+  }
+
+  .summary-error {
+    color: var(--app-negative);
+  }
+
+  .summary-review {
+    padding: 12px;
+    background: var(--app-sunken);
+    border: 1px solid var(--app-line-2);
+    border-radius: 8px;
+  }
+
+  .summary-review__text {
+    margin: 6px 0;
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .summary-review__hint {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--app-ink-3);
+  }
+
+  .summary-review__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  .summary-review__actions .ep-button {
+    margin-left: 0;
   }
 
   .summary-preview {

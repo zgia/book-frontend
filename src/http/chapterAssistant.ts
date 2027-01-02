@@ -1,11 +1,11 @@
 import { getToken } from '~/utils';
 import { _t } from '~/locales';
 
-interface ChapterReply {
+interface AssistantReply {
   content?: string;
   part?: number;
   total?: number;
-  error?: 'unavailable' | 'interrupted' | 'length';
+  error?: 'unavailable' | 'interrupted' | 'length' | 'invalid_summary';
   done?: boolean;
 }
 
@@ -16,13 +16,37 @@ export async function askChapter(
   prompt: string,
   model: string,
   signal: AbortSignal,
-  onReply: (reply: ChapterReply) => void,
+  onReply: (reply: AssistantReply) => void,
+) {
+  return readAssistantStream(
+    `/book/${bookId}/chapter/${chapterId}/ask`,
+    new URLSearchParams({ prompt, model }),
+    signal,
+    onReply,
+  );
+}
+
+// 只在收到 done 后交付完整草稿，断流时不能把部分内容当作简介。
+export async function generateBookSummary(bookId: number, signal: AbortSignal) {
+  let text = '';
+  await readAssistantStream(`/book/${bookId}/summary/generate`, undefined, signal, (reply) => {
+    text += reply.content ?? '';
+  });
+  if (!text.trim()) throw new Error(_t('assistant.invalid_summary'));
+  return text.trim();
+}
+
+async function readAssistantStream(
+  path: string,
+  body: URLSearchParams | undefined,
+  signal: AbortSignal,
+  onReply: (reply: AssistantReply) => void,
 ) {
   const base = import.meta.env.VITE_API_URL.replace(/\/$/, '');
-  const response = await fetch(`${base}/book/${bookId}/chapter/${chapterId}/ask`, {
+  const response = await fetch(`${base}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${getToken()}` },
-    body: new URLSearchParams({ prompt, model }),
+    body,
     signal,
   });
   if (!response.ok) {
@@ -42,7 +66,7 @@ export async function askChapter(
       pending = done ? '' : lines.pop()!;
       for (const line of lines) {
         if (!line.trim()) continue;
-        const reply: ChapterReply = JSON.parse(line);
+        const reply: AssistantReply = JSON.parse(line);
         if (reply.error) throw new Error(_t(`assistant.${reply.error}`));
         if (reply.content || reply.part) onReply(reply);
         if (reply.done) return;
